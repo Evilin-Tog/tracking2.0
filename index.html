@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Rastreamento Avançado</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --background: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Painel de Filtros Avançados */
+        .search-card {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input, .form-group select {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .btn-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Seções de Resultado */
+        .result-section {
+            display: none;
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Visão 1: Timeline (Pedido/NF) */
+        .order-info {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .order-info div span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .order-info div strong {
+            font-size: 1.125rem;
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin-top: 2rem;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--border);
+            z-index: 1;
+        }
+
+        .step {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            min-width: 150px;
+            flex: 1;
+        }
+
+        .step .circle {
+            width: 30px;
+            height: 30px;
+            background-color: var(--surface);
+            border: 3px solid var(--border);
+            border-radius: 50%;
+            margin: 0 auto 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--text-muted);
+        }
+
+        .step.completed .circle {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .step.active .circle {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .step p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .step.completed p, .step.active p {
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        /* Visão 2: Grid/Tabela */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.875rem;
+        }
+
+        th {
+            background-color: #f8fafc;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Portal de Rastreamento</h1>
+            <p>Utilize os filtros abaixo para localizar mais rapido.</p>
+        </div>
+
+        <div class="search-card">
+            <div class="search-grid">
+                <div class="form-group full-width">
+                    <label for="tipoDocumento">Tipo de Documento</label>
+                    <select id="tipoDocumento">
+                        <option value="nf">Pedido / Nota Fiscal</option>
+                        <option value="grade">Grade</option>
+                        <option value="orcamento">Orçamento</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="numeroBusca">Número do Documento</label>
+                    <input type="text" id="numeroBusca" placeholder="Ex: 12345">
+                </div>
+
+                <div class="form-group">
+                    <label for="cpfCnpj">Destino (CPF / CNPJ)</label>
+                    <input type="text" id="cpfCnpj" placeholder="000.000.000-00 ou 00.000... " oninput="mascaraCpfCnpj(this)" maxlength="18">
+                </div>
+
+                <div class="form-group">
+                    <label for="dataInicio">Data Inicial</label>
+                    <input type="date" id="dataInicio">
+                </div>
+
+                <div class="form-group">
+                    <label for="dataFim">Data Final</label>
+                    <input type="date" id="dataFim">
+                </div>
+
+                <div class="form-group">
+                    <label for="campanha">Campanha</label>
+                    <input type="text" id="campanha" placeholder="Nome da campanha">
+                </div>
+
+                <div class="form-group">
+                    <label for="filial">Filial</label>
+                    <select id="filial">
+                        <option value="">Todas as Filiais</option>
+                        <option value="matriz">Matriz (São Paulo)</option>
+                        <option value="filial_rj">Filial RJ</option>
+                        <option value="filial_mg">Filial MG</option>
+                        <option value="filial_pr">Filial PR</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-container">
+                <button class="btn" onclick="realizarBusca()">Consultar Registros</button>
+            </div>
+        </div>
+
+        <div id="viewTimeline" class="result-section">
+            <h3 style="margin-bottom: 1.5rem;">Detalhes do Pedido / Nota Fiscal</h3>
+            <div class="order-info">
+                <div>
+                    <span>Destino</span>
+                    <strong>São Paulo, SP - Av. Paulista, 1000</strong>
+                </div>
+                <div>
+                    <span>CNPJ/CPF</span>
+                    <strong>00.000.000/0001-00</strong>
+                </div>
+                <div>
+                    <span>Previsão de Entrega</span>
+                    <strong>15 de Março de 2026</strong>
+                </div>
+                <div>
+                    <span>Status Atual</span>
+                    <strong style="color: var(--primary);">Em trânsito</strong>
+                </div>
+            </div>
+
+            <div class="timeline">
+                <div class="step completed">
+                    <div class="circle">✓</div>
+                    <p>Pedido Gerado</p>
+                </div>
+                <div class="step completed">
+                    <div class="circle">✓</div>
+                    <p>Em Produção</p>
+                </div>
+                <div class="step completed">
+                    <div class="circle">✓</div>
+                    <p>Aguardando Embarque</p>
+                </div>
+                <div class="step active">
+                    <div class="circle">4</div>
+                    <p>Aguardando Confirmação</p>
+                </div>
+                <div class="step">
+                    <div class="circle">5</div>
+                    <p>Entrega Realizada</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="viewGrid" class="result-section">
+            <h3 id="tituloGrid" style="margin-bottom: 1rem;">Resultados Encontrados</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Base</th>
+                            <th>Pedido</th>
+                            <th>Data Pedido</th>
+                            <th>Data/Hora Aprovação</th>
+                            <th>Minuta</th>
+                            <th>Número NF</th>
+                            <th>Valor NF</th>
+                            <th>Data NF</th>
+                            <th>Tipo de Frete</th>
+                            <th>Data Previsão</th>
+                            <th>CNPJ</th>
+                            <th>Cod.Ext</th>
+                            <th>Razão Social</th>
+                            <th>Cod. Cliente</th>
+                            <th>Cidade</th>
+                            <th>UF</th>
+                            <th>Data Ocorrência</th>
+                            <th>Status</th>
+                            <th>DataEntrega</th>
+                            <th>Recebedor</th>
+                            <th>Requisitante</th>
+                            <th>Solicitante</th>
+                            <th>Campanha</th>
+                            <th>Código Rastreio</th>
+                            <th>Observação</th>
+                            <th>É base?</th>
+                            <th>Detalhe</th>
+                            <th>Add Comprovante</th>
+                            <th>Validado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>MATRIZ</td>
+                            <td>10045</td>
+                            <td>01/03/2026</td>
+                            <td>01/03/2026 14:30</td>
+                            <td>00123</td>
+                            <td>55890</td>
+                            <td>R$ 1.500,00</td>
+                            <td>02/03/2026</td>
+                            <td>RODOVIARIO</td>
+                            <td>10/03/2026</td>
+                            <td>00.000.000/0001-00</td>
+                            <td>EXT-1</td>
+                            <td>Empresa Exemplo LTDA</td>
+                            <td>10</td>
+                            <td>Campinas</td>
+                            <td>SP</td>
+                            <td>-</td>
+                            <td><span class="status-badge">Em Transito</span></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>João</td>
+                            <td>Maria</td>
+                            <td>Q1-2026</td>
+                            <td>BR123456789</td>
+                            <td>Entregar em horário comercial</td>
+                            <td>Sim</td>
+                            <td><a href="#" style="color: var(--primary);">Ver</a></td>
+                            <td><button style="padding: 4px 8px; cursor: pointer;">Anexar</button></td>
+                            <td>Sim</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Função para formatar CPF e CNPJ automaticamente
+        function mascaraCpfCnpj(campo) {
+            let valor = campo.value.replace(/\D/g, ''); // Remove tudo o que não é dígito
+
+            if (valor.length <= 11) { // CPF
+                valor = valor.replace(/(\d{3})(\d)/, '$1.$2');
+                valor = valor.replace(/(\d{3})(\d)/, '$1.$2');
+                valor = valor.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            } else { // CNPJ
+                valor = valor.substring(0, 14); // Limita a 14 números
+                valor = valor.replace(/^(\d{2})(\d)/, '$1.$2');
+                valor = valor.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+                valor = valor.replace(/\.(\d{3})(\d)/, '.$1/$2');
+                valor = valor.replace(/(\d{4})(\d)/, '$1-$2');
+            }
+            campo.value = valor;
+        }
+
+        function realizarBusca() {
+            const tipoDocumento = document.getElementById('tipoDocumento').value;
+            const viewTimeline = document.getElementById('viewTimeline');
+            const viewGrid = document.getElementById('viewGrid');
+            const tituloGrid = document.getElementById('tituloGrid');
+
+            // Esconde ambos inicialmente
+            viewTimeline.style.display = 'none';
+            viewGrid.style.display = 'none';
+
+            // Mostra o correspondente ao tipo de documento selecionado
+            if (tipoDocumento === 'nf') {
+                viewTimeline.style.display = 'block';
+            } else if (tipoDocumento === 'grade' || tipoDocumento === 'orcamento') {
+                // Atualiza o título do Grid para refletir se é Grade ou Orçamento
+                const nomeTipo = tipoDocumento === 'grade' ? 'da Grade' : 'do Orçamento';
+                tituloGrid.innerText = `Resultados ${nomeTipo}`;
+                
+                viewGrid.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
